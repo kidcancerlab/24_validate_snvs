@@ -123,7 +123,7 @@ ave_var_depths <-
     summarize(
         mean_count_var = mean(count),
         median_count_var = median(count),
-        se_count = sd(count) / sqrt(n()),
+        sd_count = sd(count),
         .groups = "drop",
     ) %>%
     mutate(depth = as.numeric(depth)) %>%
@@ -176,7 +176,7 @@ ave_depths <-
     summarize(
         mean_count = mean(count),
         median_count_var = median(count),
-        se_count = sd(count) / sqrt(n()),
+        sd_count = sd(count),
         .groups = "drop"
     ) %>%
     mutate(depth = as.numeric(depth)) %>%
@@ -652,7 +652,9 @@ shared_sites %>%
     filter(cutoff != "1") %>%
     summarize(
         mean_shared_sites = mean(shared_sites),
-        median_shared_sites = median(shared_sites)
+        median_shared_sites = median(shared_sites),
+        sd_shared_sites = sd(shared_sites),
+        percent_w_zero = sum(shared_sites == 0) / n() * 100
     ) %>%
     write_tsv("output/04_read_depth_analysis/shared_sites_stats.tsv")
 ```
