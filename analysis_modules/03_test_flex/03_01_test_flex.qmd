@@ -73,6 +73,7 @@ flex_accuracy <-
     summarize(
         mean_total_count = mean(total_count, na.rm = TRUE),
         mean_perc_wrong = mean(perc_wrong, na.rm = TRUE),
+        sd_total_count = sd(total_count, na.rm = TRUE),
         .groups = "drop"
     ) %>%
     filter(depth != 1)
