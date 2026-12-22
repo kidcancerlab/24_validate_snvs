@@ -248,7 +248,7 @@ color_key <- list(
   "Unassigned" = plot_cols[5]
 )
 
-alternate_method_call_plot <-
+human_calls_long <-
   human_calls %>%
   left_join(
     read_tsv("misc/sample_type_table.tsv", show_col_types = FALSE)
@@ -281,143 +281,82 @@ alternate_method_call_plot <-
         )
       ),
     sample_group = str_remove(sample_group, " Samples")
-  ) %>%
-  ggplot(
-    aes(
-      x = cell_order,
-      y = method,
-      fill = call
-    )
-  ) +
-  geom_tile() +
-  scale_fill_manual(values = color_key) +
-  facet_grid(
-    ~ sample_group + sample,
-    scales = "free_x",
-    space = "fixed"
-  ) +
-  labs(
-    x = "Cells",
-    y = "Method",
-    fill = "Cell type",
-    title = "Tumor Cell Identification Discordance Between Methods"
-  ) +
-  theme(
-    axis.text.x = element_blank(),
-    axis.ticks.x = element_blank(),
-    panel.grid = element_blank(),
-    panel.spacing = unit(0, "lines"),
-    panel.border = element_blank(),
-    strip.text = element_text(
-      size = 8,
-      angle = 90,
-      vjust = 0.5,
-      hjust = 0.5,
-      face = "bold"
-    )
   )
 
-ggsave(
-  filename = "output/10_cmp_other_methods/figures/alternate_method_call_plot_human.pdf",
-  plot = alternate_method_call_plot,
-  width = 20,
-  height = 6
-)
+human_healthy_alternate_method_call_plot <-
+  human_calls_long %>%
+  filter(sample_group == "Healthy") %>%
+  save_other_meth_heatmap(
+    color_key = color_key,
+    title = "Tumor Cell Identification in Healthy Human Samples",
+    output_file = "output/10_cmp_other_methods/figures/alternate_method_call_plot_human_healthy.pdf",
+    width = 10,
+    height = 6
+  )
+
+human_tumor_alternate_method_call_plot <-
+  human_calls_long %>%
+  filter(sample_group == "Tumor") %>%
+  save_other_meth_heatmap(
+    color_key = color_key,
+    title = "Tumor Cell Identification in Human Samples",
+    output_file = "output/10_cmp_other_methods/figures/alternate_method_call_plot_human_tumor.pdf",
+    width = 20,
+    height = 6
+  )
 
 set.seed(1337)
-chosen_healthy_samples <-
-  human_calls %>%
-  filter(sample_group == "Healthy Samples") %>%
-  select(sample, sample_group) %>%
-  distinct() %>%
-  group_by(sample_group) %>%
-  slice_sample(n = 4) %>%
-  pull(sample)
-
 chosen_tumor_samples <-
   human_calls %>%
+  ungroup() %>%
   filter(sample_group == "Tumor Samples") %>%
-  select(sample, sample_group) %>%
+  select(sample, tumor_type) %>%
   distinct() %>%
-  group_by(sample_group) %>%
-  slice_sample(n = 6) %>%
+  group_by(tumor_type) %>%
+  slice_sample(n = 2) %>%
   pull(sample)
 
 alternate_method_call_plot_sub <-
-  human_calls %>%
-  filter(sample %in% c(chosen_healthy_samples, chosen_tumor_samples)) %>%
-  left_join(
-    read_tsv("misc/sample_type_table.tsv", show_col_types = FALSE)
-  ) %>%
-  mutate(sample = paste0(sample, "\n", sample_type)) %>%
-  pivot_longer(
-    cols = ends_with("_call"),
-    names_to = "method",
-    values_to = "call"
-  ) %>%
-  mutate(
-    method = recode(
-      method,
-      "copykat_call" = "CopyKAT",
-      "infercna_call" = "InferCNA",
-      "numbat_call" = "Numbat",
-      "scevan_call" = "SCEVAN",
-      "scatomic_call" = "SCATOMIC",
-      "scanBit_call" = "ScanBit"
-    ) %>%
-      factor(
-        levels = c(
-          "CopyKAT",
-          "InferCNA",
-          "Numbat",
-          "SCEVAN",
-          "SCATOMIC",
-          "ScanBit"
-        )
-      ),
-    sample_group = str_remove(sample_group, " Samples")
-  ) %>%
-  ggplot(
-    aes(
-      x = cell_order,
-      y = method,
-      fill = call
-    )
-  ) +
-  geom_tile() +
-  scale_fill_manual(values = color_key) +
-  facet_grid(
-    ~ sample_group + sample,
-    scales = "free_x",
-    space = "fixed"
-  ) +
-  labs(
-    x = "Cells",
-    y = "Method",
-    fill = "Cell type",
-    title = "Tumor Cell Identification Discordance Between Methods"
-  ) +
-  theme(
-    axis.text.x = element_blank(),
-    axis.ticks.x = element_blank(),
-    panel.grid = element_blank(),
-    panel.spacing = unit(0, "lines"),
-    panel.border = element_blank(),
-    strip.text = element_text(
-      size = 8,
-      angle = 90,
-      vjust = 0.5,
-      hjust = 0.5,
-      face = "bold"
-    )
+  human_calls_long %>%
+  filter(str_detect(sample, paste(chosen_tumor_samples, collapse = "|"))) %>%
+  # left_join(
+  #   read_tsv("misc/sample_type_table.tsv", show_col_types = FALSE)
+  # ) %>%
+  # mutate(sample = paste0(sample, "\n", sample_type)) %>%
+  # pivot_longer(
+  #   cols = ends_with("_call"),
+  #   names_to = "method",
+  #   values_to = "call"
+  # ) %>%
+  # mutate(
+  #   method = recode(
+  #     method,
+  #     "copykat_call" = "CopyKAT",
+  #     "infercna_call" = "InferCNA",
+  #     "numbat_call" = "Numbat",
+  #     "scevan_call" = "SCEVAN",
+  #     "scatomic_call" = "SCATOMIC",
+  #     "scanBit_call" = "ScanBit"
+  #   ) %>%
+  #     factor(
+  #       levels = c(
+  #         "CopyKAT",
+  #         "InferCNA",
+  #         "Numbat",
+  #         "SCEVAN",
+  #         "SCATOMIC",
+  #         "ScanBit"
+  #       )
+  #     ),
+  #   sample_group = str_remove(sample_group, " Samples")
+  # ) %>%
+  save_other_meth_heatmap(
+    color_key = color_key,
+    title = "Tumor Cell Identification in Subset of Human Samples",
+    output_file = "output/10_cmp_other_methods/figures/alternate_method_call_plot_human_tumor_subset.pdf",
+    width = 10,
+    height = 6
   )
-
-ggsave(
-  filename = "output/10_cmp_other_methods/figures/alternate_method_call_plot_human_subset.pdf",
-  plot = alternate_method_call_plot_sub,
-  width = 10,
-  height = 6
-)
 ```
 
 ## Make pdfs of dimplots for all samples to show all methods
@@ -431,7 +370,7 @@ human_sample_metadata <- read_tsv(
 ) %>%
   left_join(
     read_tsv("misc/sample_type_table.tsv", show_col_types = FALSE) %>%
-    dplyr::rename(Sample_ID = sample)
+      dplyr::rename(Sample_ID = sample)
   ) %>%
   mutate(sample = paste0(Sample_ID, "\n", sample_type))
 
@@ -655,7 +594,13 @@ mouse_calls <-
       "infercna_call",
       "scanBit_call"
     )
-  )
+  ) %>%
+  ungroup()
+
+write_tsv(
+  select(mouse_calls, -sample, -cell, -sample_type, -n_cells, -pattern_id, -cell_order, -scatomic_call, -numbat_call),
+  "output/10_cmp_other_methods/mouse_calls.tsv"
+)
 
 mouse_calls %>%
   select(-scatomic_call, -numbat_call) %>%
@@ -670,12 +615,15 @@ mouse_calls %>%
     total_right = sum(call == actual_state),
     total = n(),
     perc_right = sum(call == actual_state) / n() * 100,
-    perc_right_no_unassigned = sum(call == actual_state & call != "Unassigned") / sum(call != "Unassigned") * 100
+    perc_right_no_unassigned = sum(
+      call == actual_state & call != "Unassigned"
+    ) /
+      sum(call != "Unassigned") *
+      100
   ) %>%
   write_tsv("output/10_cmp_other_methods/known_tumor_summary_results.tsv")
 
-
-alternate_method_known_plot <-
+prepped_mouse_calls <-
   mouse_calls %>%
   select(-scatomic_call, -numbat_call) %>%
   pivot_longer(
@@ -695,86 +643,20 @@ alternate_method_known_plot <-
       factor(
         levels = c("SCEVAN", "CopyKAT", "InferCNA", "ScanBit", "Actual State")
       )
-  ) %>%
-  ggplot(
-    aes(
-      x = cell_order,
-      y = method,
-      fill = call
-    )
-  ) +
-  geom_tile() +
-  scale_fill_manual(values = color_key) +
-  facet_grid(
-    ~sample,
-    scales = "free_x",
-    space = "fixed"
-  ) +
-  labs(
-    x = "Cells",
-    y = "Method",
-    fill = "Cell type",
-    title = "Tumor Cell Identification in Samples with Known Tumor States"
-  ) +
-  theme(
-    axis.text.x = element_blank(),
-    axis.ticks.x = element_blank(),
-    panel.grid = element_blank(),
-    panel.spacing = unit(0, "lines"),
-    panel.border = element_blank(),
-    strip.text = element_text(
-      size = 8,
-      angle = 90,
-      vjust = 0.5,
-      hjust = 0.5,
-      face = "bold"
-    )
   )
 
-ggsave(
-  filename = "output/10_cmp_other_methods/figures/alternate_method_call_plot_known_tumors.pdf",
-  plot = alternate_method_known_plot,
-  width = 10,
-  height = 6
-)
+mouse_alternate_method_call_plot <-
+  prepped_mouse_calls %>%
+  save_other_meth_heatmap(
+    color_key = color_key,
+    title = "Alternate Method Tumor Identification in Known Tumors",
+    output_file = "output/10_cmp_other_methods/figures/alternate_method_call_plot_known_tumors.pdf",
+    width = 10,
+    height = 6
+  )
 ```
 
-```{r other_meth_merge_meth_plots}
-#| dependson: [other_meth_plot_transgene, other_meth_plot_human]
-tag_font_size <- 25
-title_font_size <- 15
-y_font_size <- 10
-x_font_size <- 15
-legend_font_size <- 10
-ggsave(
-  filename = "output/10_cmp_other_methods/figures/merged_alternate_method_call_plot.pdf",
-  plot = (alternate_method_known_plot +
-    labs(
-      tag = "A",
-      y = NULL
-    ) +
-    theme(
-      axis.title.x = element_text(size = x_font_size, face = "bold"),
-      axis.text.y = element_text(size = y_font_size, face = "bold"),
-      title = element_text(size = title_font_size, face = "bold"),
-      plot.tag = element_text(size = tag_font_size, face = "bold"),
-      legend.title = element_text(size = legend_font_size, face = "bold")
-    )) /
-    (alternate_method_call_plot_sub +
-      labs(tag = "B", y = NULL) +
-      theme(
-        axis.title.x = element_text(size = x_font_size, face = "bold"),
-        axis.text.y = element_text(size = y_font_size, face = "bold"),
-        title = element_text(size = title_font_size, face = "bold"),
-        plot.tag = element_text(size = tag_font_size, face = "bold"),
-        legend.title = element_text(size = legend_font_size, face = "bold")
-      )),
-  width = 10,
-  height = 7.5
-)
-```
-
-## Interrater reliability
+## Interrater reliability for tumor samples
 ```{r other_meth_irr}
 human_calls <-
   read_tsv(
@@ -784,7 +666,8 @@ human_calls <-
   left_join(
     read_tsv("misc/sample_type_table.tsv", show_col_types = FALSE)
   ) %>%
-  mutate(sample = paste0(sample, ": ", sample_type))
+  mutate(sample = paste0(sample, ": ", sample_type)) %>%
+  filter(sample_group == "Tumor Samples")
 
 colnames(human_calls) <- recode(
   colnames(human_calls),
@@ -796,6 +679,8 @@ colnames(human_calls) <- recode(
   "scatomic_call" = "SCATOMIC",
   "numbat_call" = "Numbat"
 )
+
+write_tsv(human_calls, "output/10_cmp_other_methods/human_calls_updated.tsv")
 
 calc_irr <- function(
   table,
@@ -827,9 +712,8 @@ calc_irr <- function(
 
 irr_results <- calc_irr(human_calls)
 
-ggsave(
-  filename = "output/10_cmp_other_methods/figures/irr_heatmap.pdf",
-  plot = ggplot(
+irr_heatmap <-
+  ggplot(
     irr_results,
     aes(
       x = method1,
@@ -838,22 +722,26 @@ ggsave(
       label = round(irr, 1)
     )
   ) +
-    geom_tile() +
-    geom_text(color = "black", size = 4, fontface = "bold") +
-    scale_fill_gradient(low = "gray", high = "red") +
-    coord_fixed() +
-    labs(
-      x = NULL,
-      y = NULL,
-      fill = "Interrater\nreliability",
-      title = "Interrater Reliability Between Orthogonal Methods"
-    ) +
-    theme(
-      axis.text.x = element_text(face = "bold", size = 10),
-      axis.text.y = element_text(face = "bold", size = 10),
-      title = element_text(size = 12, face = "bold"),
-      legend.title = element_text(size = 10, face = "bold")
-    ),
+  geom_tile() +
+  geom_text(color = "black", size = 4, fontface = "bold") +
+  scale_fill_gradient(low = "gray", high = "red") +
+  coord_fixed() +
+  labs(
+    x = NULL,
+    y = NULL,
+    fill = "Interrater\nreliability",
+    title = "Interrater Reliability Between Orthogonal Methods"
+  ) +
+  theme(
+    axis.text.x = element_text(face = "bold", size = 10),
+    axis.text.y = element_text(face = "bold", size = 10),
+    title = element_text(size = 12, face = "bold"),
+    legend.title = element_text(size = 10, face = "bold")
+  )
+
+ggsave(
+  filename = "output/10_cmp_other_methods/figures/irr_heatmap.pdf",
+  plot = irr_heatmap,
   width = 6,
   height = 6
 )
@@ -893,6 +781,130 @@ ggsave(
       legend.title = element_text(size = 10, face = "bold")
     ),
   width = 15,
+  height = 15
+)
+```
+
+## Fleis's Kappa
+```{r other_meth_kappa_irr}
+known_fleis <-
+  read_tsv(
+    "output/10_cmp_other_methods/mouse_calls.tsv",
+    show_col_types = FALSE
+  ) %>%
+  as.data.frame() %>%
+  irr::kappam.fleiss()
+
+write_file(
+  as.character(known_fleis$value),
+  "output/10_cmp_other_methods/figures/known_fleis.txt"
+)
+
+human_fleis <-
+  read_tsv(
+    "output/10_cmp_other_methods/human_calls_updated.tsv",
+    show_col_types = FALSE
+  ) %>%
+  select(SCEVAN, CopyKAT, InferCNA, ScanBit, SCATOMIC, Numbat) %>%
+  as.data.frame() %>%
+  irr::kappam.fleiss()
+
+write_file(
+  as.character(human_fleis$value),
+  "output/10_cmp_other_methods/figures/human_fleis.txt"
+)
+```
+
+## Assemble Figure 6
+
+```{r other_meth_merge_meth_plots}
+#| dependson: [other_meth_plot_transgene, other_meth_plot_human]
+tag_font_size <- 8
+title_font_size <- 8
+y_font_size <- 6
+x_font_size <- 6
+legend_font_size <- 6
+
+panel_a <-
+  alternate_method_call_plot_sub +
+  labs(
+    tag = "A",
+    y = NULL
+  ) +
+  theme(
+    axis.title.x = element_text(size = x_font_size, face = "bold"),
+    axis.text.y = element_text(size = y_font_size, face = "bold"),
+    title = element_text(size = title_font_size, face = "bold"),
+    plot.tag = element_text(size = tag_font_size, face = "bold"),
+    legend.title = element_text(size = legend_font_size, face = "bold"),
+    legend.text = element_text(size = legend_font_size, face = "bold")
+  )
+
+panel_b <-
+  irr_heatmap +
+  labs(
+    tag = "B",
+    y = NULL
+  ) +
+  theme(
+    axis.title.x = element_text(size = x_font_size, face = "bold"),
+    axis.text.y = element_text(size = y_font_size, face = "bold"),
+    title = element_text(size = title_font_size, face = "bold"),
+    plot.tag = element_text(size = tag_font_size, face = "bold"),
+    legend.title = element_text(size = legend_font_size, face = "bold"),
+    legend.text = element_text(size = legend_font_size, face = "bold")
+  )
+
+panel_c <-
+  mouse_alternate_method_call_plot +
+  labs(
+    tag = "C",
+    y = NULL
+  ) +
+  theme(
+    axis.title.x = element_text(size = x_font_size, face = "bold"),
+    axis.text.y = element_text(size = y_font_size, face = "bold"),
+    title = element_text(size = title_font_size, face = "bold"),
+    plot.tag = element_text(size = tag_font_size, face = "bold"),
+    legend.title = element_text(size = legend_font_size, face = "bold"),
+    legend.text = element_text(size = legend_font_size, face = "bold")
+  )
+
+# healthy samples
+panel_d <-
+  human_healthy_alternate_method_call_plot +
+  labs(
+    tag = "D",
+    y = NULL
+  ) +
+  theme(
+    axis.title.x = element_text(size = x_font_size, face = "bold"),
+    axis.text.y = element_text(size = y_font_size, face = "bold"),
+    title = element_text(size = title_font_size, face = "bold"),
+    plot.tag = element_text(size = tag_font_size, face = "bold"),
+    legend.title = element_text(size = legend_font_size, face = "bold"),
+    legend.text = element_text(size = legend_font_size, face = "bold")
+  )
+
+figure_layout <-
+  "AAAB
+  CCDD"
+
+merged_plot <-
+  patchwork::wrap_plots(
+    panel_a,
+    panel_b,
+    panel_c,
+    panel_d,
+    ncol = 2,
+    design = figure_layout
+  )
+
+#!!!!!!!!!!!!!!!!!!!!! Need to get proportions better
+ggsave(
+  filename = "output/10_cmp_other_methods/figures/figure_6.pdf",
+  plot = merged_plot,
+  width = 20,
   height = 15
 )
 ```

@@ -324,3 +324,59 @@ get_clusters_from_qs2 <- function(sample_names, species) {
 
   return(sample_cluster_table)
 }
+
+
+save_other_meth_heatmap <- function(
+  call_data,
+  color_key,
+  output_file,
+  title = NULL,
+  width = 10,
+  height = 6
+) {
+  plot_obj <-
+    call_data |>
+    ggplot(
+      aes(
+        x = cell_order,
+        y = method,
+        fill = call
+      )
+    ) +
+    geom_tile() +
+    scale_fill_manual(values = color_key) +
+    facet_grid(
+      ~sample,
+      scales = "free_x",
+      space = "fixed"
+    ) +
+    labs(
+      x = NULL,
+      y = "Method",
+      fill = "Cell type",
+      title = title
+    ) +
+    theme(
+      axis.text.x = element_blank(),
+      axis.ticks.x = element_blank(),
+      panel.grid = element_blank(),
+      panel.spacing = unit(0, "lines"),
+      panel.border = element_blank(),
+      strip.text = element_text(
+        size = 8,
+        angle = 90,
+        vjust = 0.5,
+        hjust = 0.5,
+        face = "bold"
+      )
+    )
+
+  ggsave(
+    filename = output_file,
+    plot = plot_obj,
+    width = width,
+    height = height
+  )
+
+  return(plot_obj)
+}
