@@ -43,5 +43,3 @@ source activate_r461.sh
 I am using rv (https://a2-ai.github.io/rv-docs/) to manage my R environment and make it reproducible.
 
 Run rv sync to get the R environment set up. The R environment is defined in rproject.toml.
-
-rv sync
